@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1d3b27">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>River Link</title>
+<meta name="claude:search" content="River Link is a puzzle game where you hold on the grass to dig river sections that join two lakes. Each section costs £100 and you have to stay within a budget while finding a way around trees and rocks. It has ten levels that get harder, cartoon ducks, rabbits, deer, foxes and frogs, and it works with touch or a mouse.">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#24502d;
+  font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#hud{display:flex;align-items:center;gap:10px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));
+  background:#1d3b27;box-shadow:0 2px 10px rgba(0,0,0,.35);z-index:2}
+.hbtn{flex:none;width:44px;height:44px;border-radius:12px;border:0;background:#2f5e3c;color:#fff;font-size:22px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.hbtn:active{transform:translateY(1px);box-shadow:none}
+#lvlbox{display:flex;flex-direction:column;line-height:1.1;min-width:0}
+#lvlname{font-weight:800;font-size:18px;white-space:nowrap}
+#diff{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;align-self:flex-start;margin-top:3px;color:#1d3b27}
+#money{margin-left:auto;text-align:right;line-height:1.05}
+#moneyLeft{font-size:24px;font-weight:900;color:#ffe680;transition:color .2s}
+#moneyOf{font-size:12px;opacity:.8}
+#money.low #moneyLeft{color:#ffad5c}
+#money.empty #moneyLeft{color:#ff7a6b}
+.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+#stage{flex:1;position:relative;touch-action:none;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:pointer}
+#hint{position:absolute;left:0;right:0;bottom:max(6px,env(safe-area-inset-bottom));text-align:center;font-size:14px;
+  pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.6);opacity:.95;padding:0 10px}
+@media (max-width:520px){#hint{font-size:12px}}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%) scale(.9);background:rgba(30,20,10,.85);
+  padding:8px 14px;border-radius:99px;font-weight:700;font-size:15px;opacity:0;transition:opacity .2s,transform .2s;
+  pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) scale(1)}
+.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(8,28,16,.6);
+  z-index:10;padding:16px;overflow:auto}
+.overlay.show{display:flex}
+.card{background:#fffbea;color:#26412e;border-radius:22px;padding:22px 20px;max-width:440px;width:100%;text-align:center;
+  box-shadow:0 12px 40px rgba(0,0,0,.4);animation:pop .35s cubic-bezier(.2,1.4,.5,1);margin:auto}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+.card h1{margin:0 0 4px;font-size:34px;color:#1e6fb8;letter-spacing:.5px}
+.card h2{margin:0 0 8px;font-size:28px}
+.card p{margin:6px 0;font-size:16px;line-height:1.35}
+.how{text-align:left;background:#eef6e6;border-radius:14px;padding:10px 14px;margin:12px 0;font-size:15px;line-height:1.5}
+.how div{display:flex;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.lv{aspect-ratio:1;border:0;border-radius:14px;background:#3b8f4c;color:#fff;font-size:22px;font-weight:900;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25);padding:0}
+.lv small{font-size:11px;letter-spacing:-1px;color:#ffe680;min-height:13px}
+.lv.locked{background:#b9b9a8;cursor:not-allowed}
+.lv.d1{background:#4caf50}.lv.d2{background:#2f8fbf}.lv.d3{background:#e08a1e}.lv.d4{background:#c9443b}
+.btns{display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.btn{border:0;border-radius:14px;padding:13px 20px;font-size:18px;font-weight:800;cursor:pointer;background:#2f8fbf;color:#fff;
+  box-shadow:inset 0 -4px 0 rgba(0,0,0,.22);min-width:120px}
+.btn.green{background:#3a9b4b}.btn.grey{background:#8b8f84}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.stars{font-size:44px;letter-spacing:6px;margin:6px 0}
+.stars .off{opacity:.2;filter:grayscale(1)}
+.big{font-size:20px;font-weight:800}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <button class="hbtn" id="btnMenu" aria-label="Levels">☰</button>
+    <div id="lvlbox"><div id="lvlname">Level 1</div><div id="diff">Easy</div></div>
+    <div id="money"><div id="moneyLeft">£0</div><div id="moneyOf">left of £0 · 0 dug</div></div>
+    <button class="hbtn" id="btnRestart" aria-label="Restart level">↻</button>
+  </div>
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <div id="toast"></div>
+    <div id="hint">Hold grass to dig (£100 a section) · Tap a section to undo</div>
+  </div>
+</div>
+
+<div class="overlay show" id="menu"><div class="card">
+  <h1>🌊 River Link</h1>
+  <p>Dig a river to join the two lakes, but don't go over your budget!</p>
+  <div class="how">
+    <div><span>👆</span><span><b>Hold</b> on the grass to dig. Keep holding and slide to dig more.</span></div>
+    <div><span>💷</span><span>Every river section costs <b>£100</b>.</span></div>
+    <div><span>🌳</span><span><b>Trees</b> and <b>rocks</b> can't be dug. Go around them!</span></div>
+    <div><span>↩️</span><span><b>Tap</b> a dug section to fill it back in and get your money back.</span></div>
+    <div><span>⭐</span><span>Use the shortest route for 3 stars.</span></div>
+  </div>
+  <div class="grid" id="levelGrid"></div>
+</div></div>
+
+<div class="overlay" id="win"><div class="card">
+  <h2>🎉 Lakes joined!</h2>
+  <div class="stars" id="winStars"></div>
+  <p class="big" id="winSpent"></p>
+  <p id="winInfo"></p>
+  <div class="btns">
+    <button class="btn grey" id="winReplay">↻ Replay</button>
+    <button class="btn green" id="winNext">Next level ▶</button>
+  </div>
+</div></div>
+
+<div class="overlay" id="fail"><div class="card">
+  <h2>💸 Out of money!</h2>
+  <p id="failInfo">Your budget has run out, but the lakes aren't joined yet.</p>
+  <p>Tap some sections to fill them back in, or start the level again.</p>
+  <div class="btns">
+    <button class="btn grey" id="failFix">Fill some in</button>
+    <button class="btn green" id="failRetry">↻ Try again</button>
+  </div>
+</div></div>
+
+<div class="overlay" id="done"><div class="card">
+  <h1>🏆 Champion Digger!</h1>
+  <p>You joined the lakes on all 10 levels!</p>
+  <div class="stars" id="doneStars"></div>
+  <p class="big" id="doneInfo"></p>
+  <div class="btns"><button class="btn green" id="doneMenu">Level select</button></div>
+</div></div>
+
+<script>
+(() => {
+'use strict';
+// ---------------------------------------------------------------- constants
+const W = 16, H = 11, COST = 100;
+const T = { GRASS: 0, LAKE: 1, TREE: 2, ROCK: 3, RIVER: 4 };
+const LEVELS = [
+  { density: .05, spare: 6, walls: 0, dist: 'short',   minLen: 5,  label: 'Easy',   d: 1 },
+  { density: .08, spare: 5, walls: 0, dist: 'short',   minLen: 6,  label: 'Easy',   d: 1 },
+  { density: .11, spare: 4, walls: 0, dist: 'medium',  minLen: 7,  label: 'Medium', d: 2 },
+  { density: .14, spare: 4, walls: 0, dist: 'medium',  minLen: 8,  label: 'Medium', d: 2 },
+  { density: .17, spare: 3, walls: 1, dist: 'medium',  minLen: 9,  label: 'Medium', d: 2 },
+  { density: .20, spare: 2, walls: 1, dist: 'long',    minLen: 11, label: 'Hard',   d: 3 },
+  { density: .23, spare: 2, walls: 2, dist: 'long',    minLen: 12, label: 'Hard',   d: 3 },
+  { density: .26, spare: 1, walls: 2, dist: 'long',    minLen: 13, label: 'Hard',   d: 3, maze: true },
+  { density: .28, spare: 1, walls: 3, dist: 'corners', minLen: 14, label: 'Expert', d: 4 },
+  { density: .30, spare: 0, walls: 3, dist: 'corners', minLen: 15, label: 'Expert', d: 4 },
+];
+const DIFF_COL = { 1: '#8fe388', 2: '#8fd3ff', 3: '#ffc46b', 4: '#ff9a8f' };
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const idx = (x, y) => y * W + x;
+const inB = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// ---------------------------------------------------------------- level generation
+// Shortest route (in river sections) from lake 1 to lake 2 through grass only.
+function solve(grid, lakeId) {
+  const dist = new Int16Array(W * H).fill(-1), prev = new Int16Array(W * H).fill(-1);
+  const q = [];
+  const touches = (i, id) => {
+    const x = i % W, y = (i / W) | 0;
+    return DIRS.some(([dx, dy]) => inB(x + dx, y + dy) && lakeId[idx(x + dx, y + dy)] === id);
+  };
+  for (let i = 0; i < W * H; i++) if (grid[i] === T.GRASS && touches(i, 1)) { dist[i] = 1; q.push(i); }
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h];
+    if (touches(i, 2)) {
+      const path = []; let k = i;
+      while (k !== -1) { path.unshift(k); k = prev[k]; }
+      return { min: dist[i], path };
+    }
+    const x = i % W, y = (i / W) | 0;
+    for (const [dx, dy] of DIRS) {
+      const nx = x + dx, ny = y + dy; if (!inB(nx, ny)) continue;
+      const j = idx(nx, ny);
+      if (grid[j] === T.GRASS && dist[j] < 0) { dist[j] = dist[i] + 1; prev[j] = i; q.push(j); }
+    }
+  }
+  return null;
+}
+
+function tryGen(cfg, rnd) {
+  const grid = new Uint8Array(W * H), lakeId = new Uint8Array(W * H);
+  const R = (a, b) => a + rnd() * (b - a), RI = (a, b) => Math.floor(R(a, b + 1));
+  let ca, cb, ra, rb;
+  switch (cfg.dist) {
+    case 'short':   ca = [RI(2, 3), RI(3, 7)]; cb = [RI(12, 13), RI(3, 7)]; ra = R(1.6, 2.2); rb = R(1.6, 2.2); break;
+    case 'medium':  ca = [RI(2, 3), RI(2, 4)]; cb = [RI(12, 13), RI(6, 8)]; ra = R(1.5, 2.0); rb = R(1.5, 2.0); break;
+    case 'long':    ca = [RI(1, 2), RI(1, 3)]; cb = [RI(13, 14), RI(7, 9)]; ra = R(1.4, 1.9); rb = R(1.4, 1.9); break;
+    default:        ca = [1, 1];                 cb = [14, 9];               ra = R(1.3, 1.7); rb = R(1.3, 1.7);
+  }
+  if (cfg.dist !== 'short' && rnd() < .5) { ca[1] = H - 1 - ca[1]; cb[1] = H - 1 - cb[1]; }
+  if (rnd() < .5) { const t = ca; ca = cb; cb = t; const tr = ra; ra = rb; rb = tr; }
+
+  function makeLake(c, id, r) {
+    const sx = R(.8, 1.2), sy = R(.8, 1.2);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const d = Math.hypot((x - c[0]) * sx, (y - c[1]) * sy) + R(-.35, .35);
+      if (d < r && !lakeId[idx(x, y)]) { lakeId[idx(x, y)] = id; }
+    }
+    lakeId[idx(c[0], c[1])] = id;
+    // keep only the part connected to the centre
+    const seen = new Uint8Array(W * H), q = [idx(c[0], c[1])]; seen[q[0]] = 1;
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h], x = i % W, y = (i / W) | 0;
+      for (const [dx, dy] of DIRS) {
+        const nx = x + dx, ny = y + dy; if (!inB(nx, ny)) continue;
+        const j = idx(nx, ny); if (!seen[j] && lakeId[j] === id) { seen[j] = 1; q.push(j); }
+      }
+    }
+    for (let i = 0; i < W * H; i++) if (lakeId[i] === id && !seen[i]) lakeId[i] = 0;
+  }
+  makeLake(ca, 1, ra); makeLake(cb, 2, rb);
+  for (let i = 0; i < W * H; i++) if (lakeId[i]) grid[i] = T.LAKE;
+
+  // walls of trees/rocks with one gap
+  const protectedT = new Uint8Array(W * H);
+  if (cfg.walls) {
+    // walls go in the columns between the left lake and the right lake
+    const leftLakeX = [], rightLakeX = [];
+    for (let i = 0; i < W * H; i++) if (lakeId[i]) (i % W < W / 2 ? leftLakeX : rightLakeX).push(i % W);
+    const lo = Math.max(...leftLakeX) + 2, hi = Math.min(...rightLakeX) - 2;
+    const n = Math.min(cfg.walls, Math.max(0, Math.floor((hi - lo) / 2) + 1));
+    const cols = [];
+    for (let k = 0; k < n; k++) cols.push(n === 1 ? Math.round((lo + hi) / 2 + R(-1, 1)) : Math.round(lo + (hi - lo) * k / (n - 1)));
+    let top = rnd() < .5;
+    for (const cx of cols) {
+      if (cx < 0 || cx >= W) continue;
+      const gap = cfg.maze ? (top ? RI(0, 2) : RI(H - 3, H - 1)) : RI(1, H - 2);
+      top = !top;
+      for (let y = 0; y < H; y++) {
+        const i = idx(cx, y);
+        if (y === gap) { protectedT[i] = 1; continue; }
+        if (grid[i] === T.GRASS) grid[i] = rnd() < .6 ? T.TREE : T.ROCK;
+      }
+    }
+  }
+  // scattered obstacles
+  for (let i = 0; i < W * H; i++) {
+    if (grid[i] !== T.GRASS || protectedT[i]) continue;
+    if (rnd() < cfg.density) grid[i] = rnd() < .6 ? T.TREE : T.ROCK;
+  }
+  const sol = solve(grid, lakeId);
+  if (!sol) return null;
+  let grass = 0; for (let i = 0; i < W * H; i++) if (grid[i] === T.GRASS) grass++;
+  return { grid, lakeId, min: sol.min, path: sol.path, grass };
+}
+
+// Each level must be solvable, have a route close to its target length, and have
+// at least as many obstacles and as long a route as the level before it.
+function genLevel(n, prev) {
+  const cfg = LEVELS[n];
+  const minObs = prev ? prev.obstacles : 0, minRoute = prev ? Math.max(cfg.minLen, prev.min) : cfg.minLen;
+  let best = null, bestScore = 1e9;
+  for (let attempt = 0; attempt < 4000; attempt++) {
+    const rnd = mulberry32((n + 1) * 7919 + attempt * 104729);
+    const lv = tryGen(cfg, rnd);
+    if (!lv || lv.grass < 30) continue;
+    lv.obstacles = 0; for (const g of lv.grid) if (g === T.TREE || g === T.ROCK) lv.obstacles++;
+    const score = Math.max(0, minRoute - lv.min) * 10 + Math.max(0, lv.min - (minRoute + 3)) * 3 +
+      Math.max(0, minObs - lv.obstacles);
+    if (score === 0) { best = lv; break; }
+    if (score < bestScore) { best = lv; bestScore = score; }
+  }
+  const vr = mulberry32(n * 31337 + 17), vari = new Float32Array(W * H * 4);
+  for (let i = 0; i < vari.length; i++) vari[i] = vr();
+  return Object.assign(best, { n, cfg, budget: (best.min + cfg.spare) * COST, vari });
+}
+const LV = [];
+LEVELS.forEach((_, i) => LV.push(genLevel(i, LV[i - 1])));
+
+// ---------------------------------------------------------------- progress
+const SAVE_KEY = 'riverlink_v1';
+let progress = { unlocked: 1, stars: Array(10).fill(0) };
+try { const p = JSON.parse(localStorage.getItem(SAVE_KEY)); if (p && p.stars) progress = p; } catch (e) {}
+const saveProgress = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch (e) {} };
+
+// ---------------------------------------------------------------- DOM
+const $ = id => document.getElementById(id);
+const canvas = $('c'), ctx = canvas.getContext('2d'), stage = $('stage');
+const ui = {
+  lvlname: $('lvlname'), diff: $('diff'), money: $('money'), moneyLeft: $('moneyLeft'), moneyOf: $('moneyOf'),
+  toast: $('toast'), hint: $('hint'),
+};
+const fmt = v => '£' + v.toLocaleString('en-GB');
+const show = (id, on) => $(id).classList.toggle('show', on);
+
+// ---------------------------------------------------------------- game state
+let S = null;      // current level state
+let L = { tile: 40, ox: 0, oy: 0, portrait: false, cols: W, rows: H, w: 0, h: 0 };
+let ptr = null, hover = -1;
+let particles = [], marks = [];
+let time = 0;
+
+function startLevel(n) {
+  const lv = LV[n];
+  S = {
+    n, lv, grid: Uint8Array.from(lv.grid), money: lv.budget, dug: 0,
+    fill: new Float32Array(W * H), wet: new Uint8Array(W * H),
+    won: false, winT: 0, winShown: false, failTimer: 0, playing: true, animals: [], winPath: null,
+  };
+  particles = []; marks = []; ptr = null;
+  spawnAnimals();
+  ['menu', 'win', 'fail', 'done'].forEach(o => show(o, false));
+  ui.lvlname.textContent = 'Level ' + (n + 1);
+  ui.diff.textContent = lv.cfg.label;
+  ui.diff.style.background = DIFF_COL[lv.cfg.d];
+  updateHud();
+  layout();
+}
+
+function updateHud() {
+  ui.moneyLeft.textContent = fmt(S.money);
+  ui.moneyOf.textContent = `left of ${fmt(S.lv.budget)} · ${S.dug} dug`;
+  ui.money.classList.toggle('low', S.money > 0 && S.money <= 200);
+  ui.money.classList.toggle('empty', S.money < COST);
+}
+function bump(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+let toastTimer = 0;
+function toast(msg) { ui.toast.textContent = msg; ui.toast.classList.add('show'); toastTimer = 1.6; }
+
+const isWaterI = i => S.grid[i] === T.LAKE || (S.grid[i] === T.RIVER && S.fill[i] > .8);
+const neighbors = i => {
+  const x = i % W, y = (i / W) | 0, out = [];
+  for (const [dx, dy] of DIRS) if (inB(x + dx, y + dy)) out.push(idx(x + dx, y + dy));
+  return out;
+};
+
+function recomputeWater() {
+  S.wet.fill(0);
+  const q = [];
+  for (let i = 0; i < W * H; i++) if (S.grid[i] === T.LAKE) q.push(i);
+  const seen = new Uint8Array(W * H); q.forEach(i => seen[i] = 1);
+  for (let h = 0; h < q.length; h++) for (const j of neighbors(q[h])) {
+    if (!seen[j] && S.grid[j] === T.RIVER) { seen[j] = 1; S.wet[j] = 1; q.push(j); }
+  }
+}
+// path of tiles from lake 1 to lake 2 through river (null if not linked)
+function linkPath() {
+  const prev = new Int16Array(W * H).fill(-2), q = [];
+  for (let i = 0; i < W * H; i++) if (S.lv.lakeId[i] === 1) { prev[i] = -1; q.push(i); }
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h];
+    if (S.lv.lakeId[i] === 2) { const p = []; let k = i; while (k >= 0) { p.unshift(k); k = prev[k]; } return p; }
+    for (const j of neighbors(i)) {
+      if (prev[j] === -2 && (S.grid[j] === T.RIVER || S.grid[j] === T.LAKE)) { prev[j] = i; q.push(j); }
+    }
+  }
+  return null;
+}
+
+function dig(i) {
+  S.grid[i] = T.RIVER; S.money -= COST; S.dug++;
+  const [px, py] = tileCenterPx(i);
+  for (let k = 0; k < 16; k++) {
+    const a = Math.random() * Math.PI * 2, sp = (40 + Math.random() * 120) * L.tile / 40;
+    particles.push({ x: px, y: py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80 * L.tile / 40, life: .7, max: .7,
+      col: ['#7a4b26', '#93603a', '#5e3a1c', '#4f9e3f'][k % 4], r: (2 + Math.random() * 3) * L.tile / 40 });
+  }
+  marks.push({ i, t: .35, max: .35, kind: 'pop' });
+  scareAnimals(i);
+  recomputeWater();
+  updateHud();
+  const p = linkPath();
+  if (p) { win(p); return; }
+  if (S.money < COST) S.failTimer = 1.0;
+}
+function undig(i) {
+  S.grid[i] = T.GRASS; S.money += COST; S.dug--; S.fill[i] = 0;
+  const [px, py] = tileCenterPx(i);
+  for (let k = 0; k < 10; k++) {
+    const a = Math.random() * Math.PI * 2, sp = (30 + Math.random() * 70) * L.tile / 40;
+    particles.push({ x: px, y: py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 50, life: .5, max: .5,
+      col: ['#6cc04a', '#4f9e3f', '#93603a'][k % 3], r: (2 + Math.random() * 2) * L.tile / 40 });
+  }
+  marks.push({ i, t: .3, max: .3, kind: 'refund' });
+  recomputeWater();
+  updateHud();
+  S.failTimer = 0;
+}
+function refuse(i, msg) {
+  marks.push({ i, t: .6, max: .6, kind: 'x' });
+  if (msg) toast(msg);
+  if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
+}
+
+function win(path) {
+  S.won = true; S.winT = 0; S.playing = false; S.winPath = path; S.failTimer = 0;
+  ptr = null;
+  const extra = S.dug - S.lv.min;
+  S.stars = extra <= 0 ? 3 : extra <= Math.ceil(S.lv.cfg.spare / 2) ? 2 : 1;
+  progress.stars[S.n] = Math.max(progress.stars[S.n] || 0, S.stars);
+  progress.unlocked = Math.max(progress.unlocked, Math.min(10, S.n + 2));
+  saveProgress();
+  celebrateAnimals();
+}
+function showWin() {
+  S.winShown = true;
+  $('winStars').innerHTML = [1, 2, 3].map(k => `<span class="${k <= S.stars ? '' : 'off'}">⭐</span>`).join('');
+  const spent = S.lv.budget - S.money;
+  $('winSpent').textContent = `Spent ${fmt(spent)} of ${fmt(S.lv.budget)}`;
+  $('winInfo').textContent = S.stars === 3
+    ? `Perfect! ${S.dug} sections is the shortest possible river.`
+    : `You dug ${S.dug} sections. The shortest possible river is ${S.lv.min} (${fmt(S.lv.min * COST)}).`;
+  $('winNext').textContent = S.n === 9 ? 'Finish 🏆' : 'Next level ▶';
+  show('win', true);
+}
+function showDone() {
+  const total = progress.stars.reduce((a, b) => a + b, 0);
+  $('doneStars').textContent = '⭐ ' + total + ' / 30';
+  $('doneInfo').textContent = total === 30 ? 'Every river was perfect. Amazing!' : 'Replay levels to collect all 30 stars.';
+  show('win', false); show('done', true);
+}
+
+// ---------------------------------------------------------------- layout & coords
+function layout() {
+  const r = stage.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 3);
+  canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  L.w = r.width; L.h = r.height;
+  const pad = 8, hintH = 26;
+  const aw = r.width - pad * 2, ah = r.height - pad * 2 - hintH;
+  const tl = Math.min(aw / W, ah / H), tp = Math.min(aw / H, ah / W);
+  L.portrait = tp > tl * 1.04;
+  L.tile = Math.floor(L.portrait ? tp : tl);
+  L.cols = L.portrait ? H : W; L.rows = L.portrait ? W : H;
+  L.ox = Math.round((r.width - L.cols * L.tile) / 2);
+  L.oy = Math.round(pad + (ah - L.rows * L.tile) / 2);
+  particles = [];
+}
+// logical (x,y) -> screen px (floats allowed)
+function l2px(lx, ly) {
+  return L.portrait ? [L.ox + ly * L.tile, L.oy + lx * L.tile] : [L.ox + lx * L.tile, L.oy + ly * L.tile];
+}
+function tileCenterPx(i) { return l2px((i % W) + .5, ((i / W) | 0) + .5); }
+function pxToTile(px, py) {
+  const sc = Math.floor((px - L.ox) / L.tile), sr = Math.floor((py - L.oy) / L.tile);
+  if (sc < 0 || sr < 0 || sc >= L.cols || sr >= L.rows) return -1;
+  return L.portrait ? idx(sr, sc) : idx(sc, sr);
+}
+function screenCellType(sc, sr) {
+  if (sc < 0 || sr < 0 || sc >= L.cols || sr >= L.rows) return -1;
+  return L.portrait ? S.grid[idx(sr, sc)] : S.grid[idx(sc, sr)];
+}
+
+// ---------------------------------------------------------------- input
+function localXY(e) { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+canvas.addEventListener('pointerdown', e => {
+  if (!S || !S.playing || ptr) return;
+  e.preventDefault();
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  const [x, y] = localXY(e);
+  const i = pxToTile(x, y);
+  ptr = { id: e.pointerId, x, y, sx: x, sy: y, tile: i, startTile: i, prog: 0, chain: 0, moved: false, refused: -1,
+    onRiver: i >= 0 && S.grid[i] === T.RIVER };
+  if (i >= 0) checkRefuse(i, true);
+});
+canvas.addEventListener('pointermove', e => {
+  const [x, y] = localXY(e);
+  if (!ptr) { hover = e.pointerType === 'mouse' && S ? pxToTile(x, y) : -1; return; }
+  if (e.pointerId !== ptr.id) return;
+  ptr.x = x; ptr.y = y;
+  if (Math.hypot(x - ptr.sx, y - ptr.sy) > L.tile * .35) ptr.moved = true;
+  const i = pxToTile(x, y);
+  if (i !== ptr.tile) {
+    ptr.tile = i; ptr.prog = 0;
+    if (i >= 0 && S.grid[i] === T.GRASS && S.money < COST) checkRefuse(i, false);
+  }
+  hover = -1;
+});
+function endPtr(e) {
+  if (!ptr || e.pointerId !== ptr.id) return;
+  if (S && S.playing && ptr.onRiver && !ptr.moved && ptr.chain === 0 && ptr.tile === ptr.startTile &&
+      S.grid[ptr.tile] === T.RIVER) undig(ptr.tile);
+  ptr = null;
+}
+canvas.addEventListener('pointerup', endPtr);
+canvas.addEventListener('pointercancel', e => { if (ptr && e.pointerId === ptr.id) ptr = null; });
+canvas.addEventListener('pointerleave', () => { hover = -1; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('touchmove', e => { if (e.target === canvas) e.preventDefault(); }, { passive: false });
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+function checkRefuse(i, fromDown) {
+  if (ptr.refused === i) return;
+  const g = S.grid[i];
+  if (g === T.TREE) { ptr.refused = i; refuse(i, fromDown ? "🌳 Trees can't be dug" : null); }
+  else if (g === T.ROCK) { ptr.refused = i; refuse(i, fromDown ? "🪨 Rocks can't be dug" : null); }
+  else if (g === T.LAKE && fromDown) { ptr.refused = i; toast('💧 Dig on the grass next to a lake'); }
+  else if (g === T.GRASS && S.money < COST) {
+    ptr.refused = i; refuse(i, '💸 No money left! Tap a section to fill it in'); bump(ui.money);
+  }
+}
+
+// ---------------------------------------------------------------- animals
+const SPEED = { duck: .7, rabbit: 1.9, deer: 1.3, fox: 1.6, frog: 1.6 };
+function canWalk(kind, i) {
+  if (i < 0) return false;
+  const g = S.grid[i];
+  if (kind === 'duck') return isWaterI(i);
+  if (kind === 'frog') return isWaterI(i) || (g === T.GRASS && neighbors(i).some(isWaterI));
+  return g === T.GRASS;
+}
+function spawnAnimals() {
+  const n = S.n, counts = {
+    duck: 2 + (n >= 3 ? 1 : 0) + (n >= 7 ? 1 : 0),
+    rabbit: 2 + Math.floor(n / 4),
+    deer: n >= 3 ? 1 + (n >= 6 ? 1 : 0) : 0,
+    fox: n >= 6 ? 1 : 0,
+    frog: n >= 6 ? 2 : 0,
+  };
+  const used = new Set();
+  for (const kind in counts) {
+    let lakeToggle = 1;
+    for (let k = 0; k < counts[kind]; k++) {
+      let cand = [];
+      for (let i = 0; i < W * H; i++) {
+        if (used.has(i)) continue;
+        if (kind === 'duck') { if (S.lv.lakeId[i] === lakeToggle) cand.push(i); }
+        else if (kind === 'frog') { if (S.grid[i] === T.GRASS && neighbors(i).some(j => S.grid[j] === T.LAKE)) cand.push(i); }
+        else if (S.grid[i] === T.GRASS && !neighbors(i).some(j => S.grid[j] === T.LAKE)) cand.push(i);
+      }
+      if (!cand.length) continue;
+      const i = cand[(Math.random() * cand.length) | 0]; used.add(i);
+      lakeToggle = 3 - lakeToggle;
+      S.animals.push({ kind, x: i % W + .5, y: ((i / W) | 0) + .5, path: [], state: 'idle', wait: Math.random() * 3,
+        face: Math.random() < .5 ? 1 : -1, t: Math.random() * 10, alarm: 0, moving: false, heart: 0, sp: SPEED[kind] });
+    }
+  }
+}
+const aTile = a => idx(Math.min(W - 1, Math.max(0, Math.floor(a.x))), Math.min(H - 1, Math.max(0, Math.floor(a.y))));
+const jitter = (k) => (Math.random() - .5) * k;
+function wander(a) {
+  let cur = aTile(a); const steps = 1 + ((Math.random() * 3) | 0); const path = [];
+  for (let s = 0; s < steps; s++) {
+    const opts = neighbors(cur).filter(j => canWalk(a.kind, j));
+    if (!opts.length) break;
+    cur = opts[(Math.random() * opts.length) | 0];
+    const j = a.kind === 'duck' ? .4 : .25;
+    path.push([cur % W + .5 + jitter(j), ((cur / W) | 0) + .5 + jitter(j)]);
+  }
+  a.path = path;
+}
+// BFS over walkable tiles from animal's tile; goal(i, depth) -> boolean
+function bfsPath(a, goal, passable, maxDepth = 30) {
+  const start = aTile(a), prev = new Int16Array(W * H).fill(-2), depth = new Int16Array(W * H);
+  prev[start] = -1; const q = [start];
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h];
+    if (i !== start && goal(i, depth[i])) {
+      const p = []; let k = i; while (k !== start) { p.unshift([k % W + .5, ((k / W) | 0) + .5]); k = prev[k]; }
+      return p;
+    }
+    if (depth[i] >= maxDepth) continue;
+    for (const j of neighbors(i)) if (prev[j] === -2 && passable(j)) { prev[j] = i; depth[j] = depth[i] + 1; q.push(j); }
+  }
+  return null;
+}
+function scareAnimals(i) {
+  const cx = i % W + .5, cy = ((i / W) | 0) + .5;
+  for (const a of S.animals) {
+    if (a.kind === 'duck') continue;
+    const d = Math.hypot(a.x - cx, a.y - cy);
+    const pathHit = a.path.some(([px, py]) => Math.floor(px) === i % W && Math.floor(py) === ((i / W) | 0));
+    if (d < 1.6 || pathHit) {
+      const p = bfsPath(a, (j, dep) => canWalk(a.kind, j) && Math.hypot(j % W + .5 - cx, ((j / W) | 0) + .5 - cy) >= 2.2,
+        j => canWalk(a.kind, j), 8);
+      if (p) { a.path = p; a.state = 'flee'; a.alarm = 1; }
+      else if (d < 1.6) { a.alarm = 1; }
+    }
+  }
+}
+function relocate(a) {
+  const p = bfsPath(a, j => canWalk(a.kind, j), j => S.grid[j] !== T.TREE && S.grid[j] !== T.ROCK, 40);
+  if (p) { a.path = p; a.state = 'flee'; }
+}
+function celebrateAnimals() {
+  for (const a of S.animals) {
+    a.alarm = 0;
+    if (a.kind === 'duck') {
+      const myLake = S.lv.lakeId[aTile(a)] || 1, other = myLake === 1 ? 2 : 1;
+      a.state = 'parade'; a.wait = Math.random() * .8;
+      a.parade = () => bfsPath(a, j => S.lv.lakeId[j] === other, j => S.grid[j] === T.LAKE || S.grid[j] === T.RIVER, 80);
+      a.path = [];
+    } else {
+      a.state = 'goDrink'; a.wait = Math.random() * .6;
+      const nearWater = j => neighbors(j).some(k => S.grid[k] === T.RIVER || S.grid[k] === T.LAKE);
+      const p = canWalk(a.kind, aTile(a)) && nearWater(aTile(a)) ? [] :
+        bfsPath(a, j => S.grid[j] === T.GRASS && nearWater(j), j => S.grid[j] === T.GRASS, 40);
+      a.path = p || [];
+    }
+  }
+}
+function updateAnimal(a, dt) {
+  a.t += dt; a.alarm = Math.max(0, a.alarm - dt);
+  if (a.wait > 0 && (a.state === 'parade' || a.state === 'goDrink') ) { a.wait -= dt; return; }
+  if (a.state === 'parade' && a.parade) {
+    const filled = S.winPath && S.winPath.every(i => S.grid[i] !== T.RIVER || S.fill[i] >= .99);
+    if (!filled) return;
+    a.path = a.parade() || []; a.parade = null; a.sp = 1.6;
+  }
+  if (a.path.length) {
+    const [tx, ty] = a.path[0], dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
+    const step = a.sp * (a.state === 'flee' ? 2.4 : 1) * dt;
+    if (d <= step) { a.x = tx; a.y = ty; a.path.shift(); }
+    else { a.x += dx / d * step; a.y += dy / d * step; }
+    const sdx = L.portrait ? dy : dx;
+    if (Math.abs(sdx) > .02) a.face = sdx > 0 ? 1 : -1;
+    a.moving = true;
+    return;
+  }
+  a.moving = false;
+  if (a.state === 'flee') a.state = 'idle';
+  if (a.state === 'goDrink') {
+    a.state = 'drink';
+    const t = aTile(a), w = neighbors(t).find(k => S.grid[k] === T.RIVER || S.grid[k] === T.LAKE);
+    if (w !== undefined) {
+      const dx = (w % W) - (t % W), dy = ((w / W) | 0) - ((t / W) | 0), sdx = L.portrait ? dy : dx;
+      if (sdx) a.face = sdx > 0 ? 1 : -1;
+    }
+  }
+  if (a.state === 'drink' || a.state === 'parade') {
+    a.heart -= dt;
+    if (a.heart <= 0) {
+      a.heart = .7 + Math.random() * .8;
+      const [px, py] = l2px(a.x, a.y);
+      particles.push({ x: px, y: py - L.tile * .5, vx: (Math.random() - .5) * 20, vy: -40 * L.tile / 40, life: 1.4, max: 1.4,
+        heart: true, r: L.tile * .14, g: 0 });
+    }
+    if (a.state === 'parade') { a.state = 'idle'; a.sp = SPEED.duck; }
+    if (a.state === 'drink') return;
+  }
+  if (!canWalk(a.kind, aTile(a))) { relocate(a); return; }
+  a.wait -= dt;
+  if (a.wait <= 0) { wander(a); a.wait = 1.2 + Math.random() * 3; }
+}
+
+// ---------------------------------------------------------------- update
+function update(dt) {
+  time += dt;
+  if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) ui.toast.classList.remove('show'); }
+  if (!S) return;
+  // digging
+  if (ptr && S.playing && ptr.tile >= 0 && S.grid[ptr.tile] === T.GRASS && S.money >= COST) {
+    ptr.prog += dt;
+    const need = ptr.chain > 0 ? .22 : .35;
+    if (ptr.prog >= need) { ptr.chain++; ptr.prog = 0; dig(ptr.tile); }
+  }
+  // water
+  for (let i = 0; i < W * H; i++) {
+    if (S.grid[i] !== T.RIVER) { S.fill[i] = 0; continue; }
+    if (S.wet[i]) {
+      if (S.fill[i] < 1 && neighbors(i).some(j => S.grid[j] === T.LAKE || (S.grid[j] === T.RIVER && S.fill[j] > .55))) {
+        const was = S.fill[i];
+        S.fill[i] = Math.min(1, S.fill[i] + dt * 2.6);
+        if (was < .5 && S.fill[i] >= .5) marks.push({ i, t: .6, max: .6, kind: 'ripple' });
+      }
+    } else S.fill[i] = Math.max(0, S.fill[i] - dt * 1.5);
+  }
+  if (S.failTimer > 0) {
+    S.failTimer -= dt;
+    if (S.failTimer <= 0 && !S.won && S.money < COST && !ptr) {
+      $('failInfo').textContent = `You've spent all ${fmt(S.lv.budget)}, but the lakes aren't joined yet.`;
+      show('fail', true);
+    } else if (S.failTimer <= 0 && ptr) S.failTimer = .3;
+  }
+  if (S.won && !S.winShown) {
+    const filled = S.winPath.every(i => S.grid[i] !== T.RIVER || S.fill[i] >= .99);
+    if (filled) { S.winT += dt; if (S.winT > 2.6) showWin(); }
+  }
+  for (const a of S.animals) updateAnimal(a, dt);
+  for (const p of particles) {
+    p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (!p.heart) p.vy += 420 * dt * L.tile / 40;
+  }
+  particles = particles.filter(p => p.life > 0);
+  for (const m of marks) m.t -= dt;
+  marks = marks.filter(m => m.t > 0);
+}
+
+// ---------------------------------------------------------------- drawing
+const isChan = g => g === T.LAKE || g === T.RIVER;
+function rrect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r[0], y);
+  ctx.arcTo(x + w, y, x + w, y + h, r[1]);
+  ctx.arcTo(x + w, y + h, x, y + h, r[2]);
+  ctx.arcTo(x, y + h, x, y, r[3]);
+  ctx.arcTo(x, y, x + w, y, r[0]);
+  ctx.closePath();
+}
+function cornerRadii(sc, sr, rad) {
+  const c = (dx, dy) => isChan(screenCellType(sc + dx, sr + dy));
+  const up = c(0, -1), dn = c(0, 1), lf = c(-1, 0), rt = c(1, 0);
+  return [!up && !lf ? rad : 0, !up && !rt ? rad : 0, !dn && !rt ? rad : 0, !dn && !lf ? rad : 0];
+}
+function mix(a, b, t) {
+  const pa = a.match(/\w\w/g).map(h => parseInt(h, 16)), pb = b.match(/\w\w/g).map(h => parseInt(h, 16));
+  return 'rgb(' + pa.map((v, k) => Math.round(v + (pb[k] - v) * t)).join(',') + ')';
+}
+
+function draw() {
+  const s = L.tile;
+  ctx.clearRect(0, 0, L.w, L.h);
+  // background
+  ctx.fillStyle = '#24502d'; ctx.fillRect(0, 0, L.w, L.h);
+  if (!S) return;
+  ctx.fillStyle = 'rgba(0,0,0,.25)';
+  ctx.fillRect(L.ox - 4, L.oy - 4 + 5, L.cols * s + 8, L.rows * s + 8);
+  ctx.fillStyle = '#3f7d35';
+  ctx.fillRect(L.ox - 4, L.oy - 4, L.cols * s + 8, L.rows * s + 8);
+  const V = S.lv.vari;
+  // grass
+  for (let sr = 0; sr < L.rows; sr++) for (let sc = 0; sc < L.cols; sc++) {
+    const i = L.portrait ? idx(sr, sc) : idx(sc, sr), x = L.ox + sc * s, y = L.oy + sr * s;
+    const v = V[i * 4];
+    ctx.fillStyle = ((sc + sr) & 1) ? `hsl(100,46%,${44 + v * 4}%)` : `hsl(102,48%,${47 + v * 4}%)`;
+    ctx.fillRect(x, y, s + .5, s + .5);
+    if (S.grid[i] === T.GRASS || S.grid[i] === T.TREE || S.grid[i] === T.ROCK) {
+      ctx.strokeStyle = 'rgba(30,90,30,.45)'; ctx.lineWidth = Math.max(1, s * .035); ctx.lineCap = 'round';
+      for (let k = 0; k < 2; k++) {
+        const gx = x + s * (.2 + V[i * 4 + 1 + k] * .6), gy = y + s * (.3 + V[i * 4 + 2 - k] * .55);
+        ctx.beginPath(); ctx.moveTo(gx - s * .05, gy); ctx.lineTo(gx - s * .08, gy - s * .1);
+        ctx.moveTo(gx, gy); ctx.lineTo(gx, gy - s * .13); ctx.moveTo(gx + s * .05, gy); ctx.lineTo(gx + s * .08, gy - s * .1); ctx.stroke();
+      }
+      if (V[i * 4 + 3] > .85 && S.grid[i] === T.GRASS) { // flower
+        const fx = x + s * (.25 + V[i * 4 + 1] * .5), fy = y + s * (.25 + V[i * 4 + 2] * .5);
+        ctx.fillStyle = V[i * 4] > .5 ? '#fff6' : '#ffe06688';
+        for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(fx + Math.cos(k * 1.256) * s * .045, fy + Math.sin(k * 1.256) * s * .045, s * .035, 0, 7); ctx.fill(); }
+        ctx.fillStyle = '#f5b82e'; ctx.beginPath(); ctx.arc(fx, fy, s * .03, 0, 7); ctx.fill();
+      }
+    }
+  }
+  // hover
+  if (hover >= 0 && !ptr && S.playing) {
+    const [hx, hy] = l2px(hover % W, (hover / W) | 0);
+    ctx.fillStyle = S.grid[hover] === T.GRASS ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.08)';
+    ctx.fillRect(hx, hy, s, s);
+  }
+  // channel banks
+  const rad = s * .42, e = s * .09;
+  for (let sr = 0; sr < L.rows; sr++) for (let sc = 0; sc < L.cols; sc++) {
+    const g = screenCellType(sc, sr); if (!isChan(g)) continue;
+    const r = cornerRadii(sc, sr, rad + e);
+    const x = L.ox + sc * s, y = L.oy + sr * s;
+    ctx.fillStyle = g === T.LAKE ? '#e3cf8f' : '#a8743f';
+    rrect(x - e, y - e, s + 2 * e, s + 2 * e, r); ctx.fill();
+  }
+  // channel interiors
+  for (let sr = 0; sr < L.rows; sr++) for (let sc = 0; sc < L.cols; sc++) {
+    const g = screenCellType(sc, sr); if (!isChan(g)) continue;
+    const i = L.portrait ? idx(sr, sc) : idx(sc, sr);
+    const r = cornerRadii(sc, sr, rad);
+    const x = L.ox + sc * s, y = L.oy + sr * s;
+    const f = g === T.LAKE ? 1 : S.fill[i];
+    ctx.fillStyle = g === T.LAKE ? '#3d93d9' : mix('6e4423', '3d93d9', f);
+    rrect(x - .5, y - .5, s + 1, s + 1, r); ctx.fill();
+    if (g === T.RIVER && f < .5) { // dug pit texture
+      ctx.fillStyle = 'rgba(0,0,0,.18)';
+      ctx.beginPath(); ctx.ellipse(x + s / 2, y + s / 2, s * .3, s * .26, 0, 0, 7); ctx.fill();
+    }
+  }
+  // water shimmer
+  ctx.lineCap = 'round';
+  for (let i = 0; i < W * H; i++) {
+    const g = S.grid[i]; if (!isChan(g)) continue;
+    const f = g === T.LAKE ? 1 : S.fill[i]; if (f < .5) continue;
+    const [x, y] = tileCenterPx(i), v = V[i * 4], ph = time * 1.4 + v * 6.28;
+    ctx.strokeStyle = `rgba(255,255,255,${(.18 + .17 * Math.sin(ph)) * f})`;
+    ctx.lineWidth = Math.max(1.2, s * .045);
+    const wx = x + Math.sin(ph * .7) * s * .12 + (V[i * 4 + 1] - .5) * s * .3, wy = y + (V[i * 4 + 2] - .5) * s * .5;
+    ctx.beginPath(); ctx.moveTo(wx - s * .14, wy); ctx.quadraticCurveTo(wx - s * .07, wy - s * .06, wx, wy);
+    ctx.quadraticCurveTo(wx + s * .07, wy + s * .06, wx + s * .14, wy); ctx.stroke();
+  }
+  // marks (under objects)
+  for (const m of marks) {
+    const [x, y] = tileCenterPx(m.i), k = m.t / m.max;
+    if (m.kind === 'ripple') {
+      ctx.strokeStyle = `rgba(255,255,255,${k * .8})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, s * (.55 - k * .4), 0, 7); ctx.stroke();
+    } else if (m.kind === 'pop') {
+      ctx.strokeStyle = `rgba(255,230,120,${k})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x, y, s * (.7 - k * .3), 0, 7); ctx.stroke();
+    } else if (m.kind === 'refund') {
+      ctx.fillStyle = `rgba(255,230,120,${k})`; ctx.font = `900 ${s * .38}px system-ui`; ctx.textAlign = 'center';
+      ctx.fillText('+£100', x, y - s * (.2 + (1 - k) * .6));
+    }
+  }
+  // dig progress
+  if (ptr && S.playing && ptr.tile >= 0 && S.grid[ptr.tile] === T.GRASS && S.money >= COST) {
+    const [x, y] = tileCenterPx(ptr.tile), need = ptr.chain > 0 ? .22 : .35, k = Math.min(1, ptr.prog / need);
+    ctx.fillStyle = `rgba(90,55,25,${.3 + k * .5})`;
+    ctx.beginPath(); ctx.ellipse(x, y, s * .38 * k + 2, s * .32 * k + 2, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = s * .09;
+    ctx.beginPath(); ctx.arc(x, y, s * .44, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#ffe680'; ctx.lineWidth = s * .09;
+    ctx.beginPath(); ctx.arc(x, y, s * .44, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke();
+  }
+  // objects (trees, rocks, animals) sorted by screen y
+  const objs = [];
+  for (let i = 0; i < W * H; i++) {
+    const g = S.grid[i];
+    if (g === T.TREE || g === T.ROCK) { const [x, y] = tileCenterPx(i); objs.push({ y: y + s * .3, f: () => (g === T.TREE ? drawTree : drawRock)(x, y, s, V, i) }); }
+  }
+  for (const a of S.animals) { const [x, y] = l2px(a.x, a.y); objs.push({ y: y + s * .2, f: () => drawAnimal(a, x, y, s) }); }
+  objs.sort((p, q) => p.y - q.y).forEach(o => o.f());
+  // refusal X marks
+  for (const m of marks) if (m.kind === 'x') {
+    const [x, y] = tileCenterPx(m.i), k = m.t / m.max, sh = Math.sin(m.t * 60) * s * .06 * k;
+    ctx.strokeStyle = `rgba(230,40,30,${k})`; ctx.lineWidth = s * .1; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - s * .22 + sh, y - s * .22); ctx.lineTo(x + s * .22 + sh, y + s * .22);
+    ctx.moveTo(x + s * .22 + sh, y - s * .22); ctx.lineTo(x - s * .22 + sh, y + s * .22); ctx.stroke();
+  }
+  // particles
+  for (const p of particles) {
+    const k = Math.max(0, p.life / p.max);
+    if (p.heart) { ctx.globalAlpha = Math.min(1, k * 1.5); drawHeart(p.x + Math.sin(p.life * 6) * 4, p.y, p.r); ctx.globalAlpha = 1; continue; }
+    ctx.fillStyle = p.col; ctx.globalAlpha = Math.min(1, k * 2);
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  }
+}
+function drawHeart(x, y, r) {
+  ctx.fillStyle = '#ff5d8f';
+  ctx.beginPath(); ctx.moveTo(x, y + r * .9);
+  ctx.bezierCurveTo(x - r * 1.6, y - r * .2, x - r * .6, y - r * 1.4, x, y - r * .45);
+  ctx.bezierCurveTo(x + r * .6, y - r * 1.4, x + r * 1.6, y - r * .2, x, y + r * .9); ctx.fill();
+}
+function drawTree(x, y, s, V, i) {
+  const v = V[i * 4], sway = Math.sin(time * 1.3 + v * 6) * s * .015;
+  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x + s * .05, y + s * .3, s * .38, s * .14, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#7a4a24'; ctx.fillRect(x - s * .07, y, s * .14, s * .32);
+  const dark = v > .5 ? '#2e7a34' : '#28703a', light = v > .5 ? '#4fa64a' : '#43a05a';
+  ctx.fillStyle = dark;
+  [[-.2, -.05, .26], [.2, -.05, .26], [0, -.25, .3]].forEach(([dx, dy, r]) => { ctx.beginPath(); ctx.arc(x + dx * s + sway, y + dy * s, r * s, 0, 7); ctx.fill(); });
+  ctx.fillStyle = light;
+  [[-.12, -.15, .17], [.12, -.18, .17], [0, -.32, .17]].forEach(([dx, dy, r]) => { ctx.beginPath(); ctx.arc(x + dx * s + sway, y + dy * s, r * s, 0, 7); ctx.fill(); });
+  if (V[i * 4 + 1] > .6) { ctx.fillStyle = '#e8443a'; [[-.15, -.05], [.14, -.28], [.2, .02]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(x + dx * s + sway, y + dy * s, s * .045, 0, 7); ctx.fill(); }); }
+}
+function drawRock(x, y, s, V, i) {
+  const v = V[i * 4];
+  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x + s * .04, y + s * .28, s * .4, s * .13, 0, 0, 7); ctx.fill();
+  const blob = (cx, cy, rx, ry, col) => {
+    ctx.fillStyle = col; ctx.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const a = k / 8 * Math.PI * 2, rr = 1 + (V[(i * 4 + k) % V.length] - .5) * .25;
+      const px = cx + Math.cos(a) * rx * rr, py = cy + Math.sin(a) * ry * rr;
+      k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath(); ctx.fill();
+  };
+  blob(x - s * .05, y + s * .04, s * .36, s * .28, '#7d8288');
+  blob(x - s * .09, y - s * .02, s * .28, s * .2, '#9aa0a6');
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(x - s * .15, y - s * .1, s * .09, s * .04, -.3, 0, 7); ctx.fill();
+  if (v > .45) blob(x + s * .22, y + s * .15, s * .14, s * .1, '#8a8f95');
+  if (V[i * 4 + 2] > .6) { ctx.fillStyle = '#6aa84f'; ctx.beginPath(); ctx.ellipse(x - s * .02, y - s * .16, s * .1, s * .04, 0, 0, 7); ctx.fill(); }
+}
+
+function ell(x, y, rx, ry, col, rot = 0) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, 7); ctx.fill(); }
+function circ(x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+
+function drawAnimal(a, x, y, s) {
+  const k = a.kind, onWater = k === 'duck' || (k === 'frog' && isWaterI(aTile(a)));
+  let hop = 0;
+  if (a.moving && (k === 'rabbit' || k === 'frog')) hop = Math.abs(Math.sin(a.t * (k === 'rabbit' ? 11 : 9))) * s * .16;
+  if (!a.moving && k === 'frog' && S.won) hop = Math.abs(Math.sin(a.t * 6)) * s * .12;
+  if (!onWater) ell(x, y + s * .17, s * (k === 'deer' ? .3 : .22), s * .07, 'rgba(0,0,0,.22)');
+  ctx.save();
+  ctx.translate(x, y - hop);
+  ctx.scale(a.face, 1);
+  const drink = a.state === 'drink';
+  if (drink) ctx.rotate(.18 + Math.sin(a.t * 3) * .05);
+  if (k === 'duck') drawDuck(a, s);
+  else if (k === 'rabbit') drawRabbit(a, s);
+  else if (k === 'deer') drawDeer(a, s);
+  else if (k === 'fox') drawFox(a, s);
+  else drawFrog(a, s);
+  ctx.restore();
+  if (a.alarm > 0) {
+    const by = y - s * .62 - hop - (1 - a.alarm) * s * .1;
+    circ(x, by, s * .17, '#fff');
+    ctx.fillStyle = '#e8443a'; ctx.font = `900 ${s * .26}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('!', x, by + 1); ctx.textBaseline = 'alphabetic';
+  }
+}
+function drawDuck(a, s) {
+  const bob = Math.sin(a.t * 3) * s * .025;
+  ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = Math.max(1, s * .03);
+  ctx.beginPath(); ctx.ellipse(0, s * .1, s * (.24 + Math.sin(a.t * 2) * .02), s * .07, 0, 0, 7); ctx.stroke();
+  ctx.translate(0, bob);
+  ell(0, s * .04, s * .2, s * .11, '#8a6440');                    // body
+  ell(-s * .02, s * .02, s * .12, s * .06, '#a98258');            // wing
+  ell(-s * .19, -s * .01, s * .06, s * .04, '#5e4128', -.5);       // tail
+  ell(s * .03, s * .04, s * .07, s * .05, '#f4f1e8');             // chest
+  circ(s * .13, -s * .1, s * .085, '#2f8a4f');                    // head
+  ctx.fillStyle = '#fff'; ctx.fillRect(s * .07, -s * .035, s * .1, s * .02); // neck ring
+  ell(s * .23, -s * .08, s * .06, s * .025, '#f5a623');           // beak
+  circ(s * .15, -s * .12, s * .018, '#111');
+}
+function drawRabbit(a, s) {
+  const twitch = Math.sin(a.t * 2.3) > .92 ? .25 : 0;
+  ell(-s * .02, s * .05, s * .17, s * .12, '#b6977a');
+  circ(-s * .18, s * .01, s * .055, '#fff');
+  ell(s * .02, s * .14, s * .06, s * .03, '#a5876a');
+  circ(s * .13, -s * .06, s * .09, '#c2a385');
+  ctx.save(); ctx.translate(s * .1, -s * .13); ctx.rotate(-.25 - twitch);
+  ell(0, -s * .1, s * .035, s * .11, '#c2a385'); ell(0, -s * .1, s * .018, s * .08, '#f2b4bf'); ctx.restore();
+  ctx.save(); ctx.translate(s * .15, -s * .13); ctx.rotate(.15);
+  ell(0, -s * .1, s * .035, s * .11, '#b6977a'); ctx.restore();
+  circ(s * .16, -s * .08, s * .02, '#222');
+  circ(s * .22, -s * .04, s * .018, '#e87e94');
+}
+function drawDeer(a, s) {
+  const step = a.moving ? Math.sin(a.t * 10) * s * .05 : 0;
+  ctx.strokeStyle = '#6d4322'; ctx.lineWidth = s * .05; ctx.lineCap = 'round';
+  [[-.15, step], [-.07, -step], [.09, -step], [.16, step]].forEach(([lx, o]) => {
+    ctx.beginPath(); ctx.moveTo(lx * s, s * .02); ctx.lineTo(lx * s + o, s * .2); ctx.stroke();
+  });
+  ell(0, -s * .02, s * .24, s * .11, '#a86a36');
+  [[-.1, -.06], [0, -.08], [-.04, .0], [.08, -.04]].forEach(([dx, dy]) => circ(dx * s, dy * s, s * .018, '#f3e2c7'));
+  ell(-s * .24, -s * .07, s * .04, s * .03, '#fff');
+  ctx.strokeStyle = '#a86a36'; ctx.lineWidth = s * .09;
+  ctx.beginPath(); ctx.moveTo(s * .16, -s * .06); ctx.lineTo(s * .24, -s * .22); ctx.stroke();
+  ell(s * .29, -s * .26, s * .09, s * .06, '#b2743e', .3);
+  ell(s * .2, -s * .32, s * .04, s * .02, '#8a5229', -.6);
+  ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = s * .025;
+  ctx.beginPath(); ctx.moveTo(s * .25, -s * .31); ctx.lineTo(s * .22, -s * .45); ctx.lineTo(s * .17, -s * .5);
+  ctx.moveTo(s * .23, -s * .4); ctx.lineTo(s * .29, -s * .46); ctx.stroke();
+  circ(s * .3, -s * .28, s * .016, '#111');
+  circ(s * .37, -s * .24, s * .02, '#222');
+}
+function drawFox(a, s) {
+  const step = a.moving ? Math.sin(a.t * 12) * s * .04 : 0;
+  const wag = Math.sin(a.t * 4) * .2;
+  ctx.save(); ctx.translate(-s * .17, -s * .02); ctx.rotate(-.5 + wag);
+  ell(-s * .11, 0, s * .14, s * .07, '#e0712c'); ell(-s * .22, 0, s * .05, s * .05, '#fff'); ctx.restore();
+  ctx.strokeStyle = '#3a2416'; ctx.lineWidth = s * .045; ctx.lineCap = 'round';
+  [[-.1, step], [.1, -step]].forEach(([lx, o]) => { ctx.beginPath(); ctx.moveTo(lx * s, s * .04); ctx.lineTo(lx * s + o, s * .17); ctx.stroke(); });
+  ell(0, 0, s * .19, s * .09, '#e0712c');
+  ell(s * .06, s * .04, s * .1, s * .045, '#fbe9d8');
+  ctx.fillStyle = '#e0712c';
+  ctx.beginPath(); ctx.moveTo(s * .12, -s * .1); ctx.lineTo(s * .32, -s * .07); ctx.lineTo(s * .2, s * .0); ctx.lineTo(s * .1, -s * .02); ctx.fill();
+  circ(s * .17, -s * .08, s * .075, '#e0712c');
+  ctx.fillStyle = '#c45a1c';
+  ctx.beginPath(); ctx.moveTo(s * .12, -s * .13); ctx.lineTo(s * .13, -s * .25); ctx.lineTo(s * .19, -s * .14); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(s * .17, -s * .14); ctx.lineTo(s * .22, -s * .24); ctx.lineTo(s * .24, -s * .12); ctx.fill();
+  ell(s * .24, -s * .04, s * .06, s * .03, '#fbe9d8');
+  circ(s * .32, -s * .07, s * .02, '#222');
+  circ(s * .2, -s * .1, s * .016, '#222');
+}
+function drawFrog(a, s) {
+  ell(-s * .1, s * .08, s * .09, s * .05, '#3d9a3a');
+  ell(s * .1, s * .08, s * .09, s * .05, '#3d9a3a');
+  ell(0, s * .02, s * .16, s * .11, '#56b847');
+  ell(0, s * .05, s * .1, s * .06, '#c8e6a0');
+  circ(-s * .07, -s * .08, s * .05, '#56b847'); circ(s * .07, -s * .08, s * .05, '#56b847');
+  circ(-s * .07, -s * .09, s * .028, '#fff'); circ(s * .07, -s * .09, s * .028, '#fff');
+  circ(-s * .065, -s * .09, s * .015, '#111'); circ(s * .075, -s * .09, s * .015, '#111');
+  ctx.strokeStyle = '#2a6a26'; ctx.lineWidth = Math.max(1, s * .02);
+  ctx.beginPath(); ctx.arc(0, -s * .01, s * .06, .3, Math.PI - .3); ctx.stroke();
+}
+
+// ---------------------------------------------------------------- menus
+function buildLevelGrid() {
+  const g = $('levelGrid'); g.innerHTML = '';
+  LEVELS.forEach((cfg, n) => {
+    const b = document.createElement('button');
+    const locked = n + 1 > progress.unlocked;
+    b.className = 'lv ' + (locked ? 'locked' : 'd' + cfg.d);
+    const st = progress.stars[n] || 0;
+    b.innerHTML = locked ? '🔒' : `${n + 1}<small>${'★'.repeat(st)}${'☆'.repeat(3 - st)}</small>`;
+    b.title = `Level ${n + 1} · ${cfg.label}`;
+    b.onclick = () => { if (!locked) startLevel(n); };
+    g.appendChild(b);
+  });
+}
+function openMenu() { buildLevelGrid(); ['win', 'fail', 'done'].forEach(o => show(o, false)); show('menu', true); }
+$('btnMenu').onclick = openMenu;
+$('btnRestart').onclick = () => S && startLevel(S.n);
+$('winReplay').onclick = () => startLevel(S.n);
+$('winNext').onclick = () => S.n === 9 ? showDone() : startLevel(S.n + 1);
+$('failRetry').onclick = () => startLevel(S.n);
+$('failFix').onclick = () => show('fail', false);
+$('doneMenu').onclick = openMenu;
+
+// ---------------------------------------------------------------- loop
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  update(dt); draw();
+  requestAnimationFrame(frame);
+}
+window.addEventListener('resize', layout);
+window.addEventListener('orientationchange', () => setTimeout(layout, 200));
+
+startLevel(Math.min(progress.unlocked, 10) - 1);
+openMenu();
+requestAnimationFrame(frame);
+
+// test hook
+window.RL = {
+  LEVELS, LV, W, H, T, get S() { return S; }, startLevel, get L() { return L; },
+  tileClient(i) { const [x, y] = tileCenterPx(i), r = canvas.getBoundingClientRect(); return [r.left + x, r.top + y]; },
+};
+})();
+</script>
+</body>
+</html>
