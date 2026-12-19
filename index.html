@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1d3b27">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="River Link">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>River Link</title>
 <meta name="claude:search" content="River Link is a puzzle game where you hold on the grass to dig river sections that join two lakes. Each section costs £100 and you have to stay within a budget while finding a way around trees and rocks. It has ten levels that get harder, cartoon ducks, rabbits, deer, foxes and frogs, and it works with touch or a mouse.">
 <style>
@@ -996,6 +1002,11 @@ window.addEventListener('orientationchange', () => setTimeout(layout, 200));
 startLevel(Math.min(progress.unlocked, 10) - 1);
 openMenu();
 requestAnimationFrame(frame);
+
+// offline support (only where the page is served from its own web address)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
 
 // test hook
 window.RL = {
